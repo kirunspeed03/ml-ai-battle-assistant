@@ -44,6 +44,39 @@ jobs:
           fi
           unzip -q "$ZIP_FILE" -d source
 
+      - name: Fix Java and Kotlin JVM targets
+        working-directory: source/ML_AI_Battle_Assistant_v1.0_alpha1
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("app/build.gradle.kts")
+          content = path.read_text()
+
+          marker = "    defaultConfig {"
+          if marker not in content:
+              raise SystemExit("Blok defaultConfig tidak ditemukan")
+
+          if "sourceCompatibility = JavaVersion.VERSION_17" not in content:
+              content = content.replace(
+                  marker,
+                  """    compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+
+          """ + marker,
+                  1
+              )
+
+          path.write_text(content)
+          print("Java dan Kotlin JVM target disetel ke 17")
+          PY
+
       - name: Build debug APK
         working-directory: source/ML_AI_Battle_Assistant_v1.0_alpha1
         run: gradle --no-daemon assembleDebug
