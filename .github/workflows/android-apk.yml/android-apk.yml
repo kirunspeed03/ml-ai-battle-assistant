@@ -15,40 +15,45 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout source
         uses: actions/checkout@v5
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
+      - name: Setup Android SDK tools
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: ''
+          accept-android-sdk-licenses: 'true'
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
-      - name: Extract source ZIP
+      - name: Extract project
         run: |
           mkdir -p source
           ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' -print -quit)
-          if [ -z "$ZIP_FILE" ]; then
-            echo "Source ZIP tidak ditemukan"
-            exit 1
-          fi
+          test -n "$ZIP_FILE"
           unzip -q "$ZIP_FILE" -d source
 
-      - name: Build debug APK
+      - name: Build APK
         working-directory: source/ML_AI_Battle_Assistant_v1.0_alpha1
         run: gradle --no-daemon assembleDebug
 
-      - name: Upload APK
+      - name: Save APK
         uses: actions/upload-artifact@v4
         with:
           name: ML-AI-Battle-Assistant-APK
